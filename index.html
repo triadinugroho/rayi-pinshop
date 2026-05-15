@@ -171,11 +171,7 @@
       </div>
       <div>
         <label for="harga">Harga / pin</label>
-        <select id="harga">
-          <option value="5000">Rp 5.000</option>
-          <option value="7500" selected>Rp 7.500</option>
-          <option value="10000">Rp 10.000</option>
-        </select>
+        <input id="harga" type="text" value="Rp 15.000" readonly data-price="15000" />
       </div>
     </div>
 
@@ -225,12 +221,12 @@ const EXPORT_PX     = 1200;      // export image size (1200x1200 = ~70 dpi at 44
 function rupiah(n){
   return "Rp " + n.toLocaleString('id-ID');
 }
+const UNIT_PRICE = parseInt(HARGA.dataset.price) || 15000;
 function updateTotal(){
-  const t = (parseInt(QTY.value)||0) * (parseInt(HARGA.value)||0);
+  const t = (parseInt(QTY.value)||0) * UNIT_PRICE;
   TOTAL.textContent = rupiah(t);
 }
 QTY.addEventListener('input', updateTotal);
-HARGA.addEventListener('change', updateTotal);
 updateTotal();
 
 function applyTransform(){
@@ -383,7 +379,7 @@ ORDER.addEventListener('click', async ()=>{
   const nama = document.getElementById('nama').value.trim();
   const kelas = document.getElementById('kelas').value.trim();
   const qty = parseInt(QTY.value)||1;
-  const harga = parseInt(HARGA.value);
+  const harga = UNIT_PRICE;
   const catatan = document.getElementById('catatan').value.trim();
 
   if(!nama){ alert('Isi nama dulu yaa'); return; }
