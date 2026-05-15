@@ -91,6 +91,22 @@
   .btn.primary{background:var(--pink);color:white;box-shadow:0 4px 12px rgba(232,58,135,.3)}
   .btn.primary:active{transform:translateY(1px)}
   .btn:disabled{opacity:.5;cursor:not-allowed}
+  .tiers{
+    background:#fff4f9;border:2px dashed #f8c8de;border-radius:14px;
+    padding:12px 14px;margin-top:14px;
+  }
+  .tiers-title{font-weight:700;color:var(--pink-dark);font-size:14px;margin-bottom:6px}
+  .tier{
+    display:flex;justify-content:space-between;padding:6px 8px;border-radius:8px;
+    font-size:13px;color:var(--ink);
+  }
+  .tier.active{background:var(--pink);color:white;font-weight:700}
+  .upsell{
+    background:linear-gradient(135deg,#fff7d6,#ffe79b);
+    color:#7a5a05;border-radius:12px;padding:10px 14px;margin-top:12px;
+    font-size:13px;font-weight:600;text-align:center;
+    border:1px solid #f5c542;
+  }
   .price-box{
     display:flex;justify-content:space-between;align-items:center;
     background:linear-gradient(135deg,var(--yellow) 0%,#ffe680 100%);
@@ -171,19 +187,29 @@
       </div>
       <div>
         <label for="harga">Harga / pin</label>
-        <input id="harga" type="text" value="Rp 15.000" readonly data-price="15000" />
+        <input id="harga" type="text" value="Rp 15.000" readonly />
       </div>
+    </div>
+
+    <div class="tiers" id="tiers">
+      <div class="tiers-title">💸 Diskon borongan!</div>
+      <div class="tier" data-min="1"  data-max="4"  data-price="15000"><span>1–4 pin</span><span>Rp 15.000 / pin</span></div>
+      <div class="tier" data-min="5"  data-max="9"  data-price="13000"><span>5–9 pin</span><span>Rp 13.000 / pin</span></div>
+      <div class="tier" data-min="10" data-max="19" data-price="11000"><span>10–19 pin</span><span>Rp 11.000 / pin</span></div>
+      <div class="tier" data-min="20" data-max="9999" data-price="10000"><span>20+ pin</span><span>Rp 10.000 / pin</span></div>
     </div>
 
     <label for="catatan">Catatan (opsional)</label>
     <textarea id="catatan" placeholder="misal: tulisin nama di belakang, warna pinggir kuning, dll"></textarea>
 
+    <div id="upsell" class="upsell" hidden></div>
+
     <div class="price-box">
       <div>
-        <div class="label">Total bayar</div>
+        <div class="label">Total bayar (<span id="ppu">Rp 15.000</span> × <span id="qsum">1</span>)</div>
         <span class="badge">44mm</span>
       </div>
-      <div class="amount" id="total">Rp 7.500</div>
+      <div class="amount" id="total">Rp 15.000</div>
     </div>
   </div>
 
@@ -221,10 +247,39 @@ const EXPORT_PX     = 1200;      // export image size (1200x1200 = ~70 dpi at 44
 function rupiah(n){
   return "Rp " + n.toLocaleString('id-ID');
 }
-const UNIT_PRICE = parseInt(HARGA.dataset.price) || 15000;
+const TIERS = [...document.querySelectorAll('.tier')].map(el => ({
+  min: +el.dataset.min, max: +el.dataset.max, price: +el.dataset.price, el
+}));
+const UPSELL = document.getElementById('upsell');
+const PPU = document.getElementById('ppu');
+const QSUM = document.getElementById('qsum');
+
+function tierFor(q){ return TIERS.find(t => q>=t.min && q<=t.max) || TIERS[0]; }
+function unitPrice(q){ return tierFor(q).price; }
+
 function updateTotal(){
-  const t = (parseInt(QTY.value)||0) * UNIT_PRICE;
-  TOTAL.textContent = rupiah(t);
+  const q = Math.max(1, parseInt(QTY.value)||1);
+  const cur = tierFor(q);
+  const unit = cur.price;
+  const total = q * unit;
+  TOTAL.textContent = rupiah(total);
+  PPU.textContent = rupiah(unit);
+  QSUM.textContent = q;
+  HARGA.value = rupiah(unit);
+
+  TIERS.forEach(t => t.el.classList.toggle('active', t === cur));
+
+  // upsell hint: next tier
+  const next = TIERS.find(t => t.min > q);
+  if(next){
+    const need = next.min - q;
+    const savePerPin = unit - next.price;
+    const newTotal = next.min * next.price;
+    UPSELL.hidden = false;
+    UPSELL.innerHTML = `✨ Tambah <b>${need} pin</b> lagi (jadi ${next.min}) → harga turun ke <b>${rupiah(next.price)}/pin</b>, hemat ${rupiah(savePerPin)}/pin! Total cuma ${rupiah(newTotal)}`;
+  } else {
+    UPSELL.hidden = true;
+  }
 }
 QTY.addEventListener('input', updateTotal);
 updateTotal();
@@ -378,8 +433,8 @@ ORDER.addEventListener('click', async ()=>{
   if(!imgEl){ alert('Upload foto dulu yaa'); return; }
   const nama = document.getElementById('nama').value.trim();
   const kelas = document.getElementById('kelas').value.trim();
-  const qty = parseInt(QTY.value)||1;
-  const harga = UNIT_PRICE;
+  const qty = Math.max(1, parseInt(QTY.value)||1);
+  const harga = unitPrice(qty);
   const catatan = document.getElementById('catatan').value.trim();
 
   if(!nama){ alert('Isi nama dulu yaa'); return; }
